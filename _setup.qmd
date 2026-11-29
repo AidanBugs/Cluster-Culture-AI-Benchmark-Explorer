@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
 viewof dataset = Inputs.radio(
   new Map([
     ["Open LLM Leaderboard", "hf"],
-    ["ECI (Epoch Composite Index)", "eci"]
+    ["ECI (Epoch Capabilities Index)", "eci"]
   ]),
   {label: "Dataset", value: "hf"}
 )

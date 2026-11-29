@@ -5,6 +5,20 @@ title-block-banner: true
 toc: false
 ---
 
+::: {.callout-note}
+## About this page
+This page puts any two benchmarks side by side. Each dot is a model, placed by its actual score on the two tests you choose, with no math in between. It's the most direct way to see how models compare on specific skills.
+
+- **Pick a dataset** with the buttons below. *Open LLM Leaderboard* covers thousands of mostly open-source models tested on 6 benchmarks. *ECI (Epoch Capabilities Index)* covers about a hundred well-known models from major AI labs, tracked by Epoch AI.
+- **Choose the tests** for the horizontal (X) and vertical (Y) axes, and what to **color** the dots by, such as origin, company or year.
+- **Hover** over a dot to see the model's name and scores. **Drag** across a chart to zoom in, and **double-click** to zoom back out.
+- **Click a legend entry** to hide or show that group. **Double-click** an entry to show only that group.
+- Under each chart, open **"How to read this chart"** for a plain-language guide. Words with a dotted underline show a definition when you hover over or tap them.
+- **What to look for:** if the dots form a rising line, models that do well on one test tend to do well on the other. A shapeless cloud means the two tests measure different skills. A color sitting apart from the rest suggests that group has a distinctive strength or weakness.
+
+Benchmark names are short codes. See [About the Data](about-data.qmd) for what each test measures.
+:::
+
 {{< include _setup.qmd >}}
 
 *Compare any two benchmarks directly.* Pick the axes and coloring below.

@@ -9,9 +9,9 @@ This project acts as both a tool and analysis for derving insights on AI benchma
 
 I have found that basic machine learning classifier models are able to determine with high accuracy where a model is from solely based on their benchmark data. This is an immediate flag that either benchmarks are truly not as objective as we praise them to be or that there is significant cultural nuances in models that we have yet to fully explore.
 
-### Skill Hexagon
+### Radar Plots
 
-*How does a single model stack up?* Each corner is a benchmark. The further the shape reaches toward a corner, the more models it beats on that test. Type in the box to pick another model.
+This is essentially what the classifier models see. This is called a radar plot and is commonly used for things like skill plots in video games. Here this plot shows a single AI model (Qwen2.5-72B in this case) and each point is the model's performance percentile on an individual benchmark. On hover, you can see the exact score and percentile for each benchmark as well as search through the various models in the huggingface leaderboard to compare. 
 
 ```{ojs}
 //| echo: false
@@ -76,6 +76,8 @@ viewof radar_model = Inputs.text({
   return div;
 }
 ```
+
+This project is all about how looking at a model's radar plot like this alone is enough for simple machine learning models to predict with over 80% accuracy where a model is from. No other clues or information, just this simple little skill plot. Thus we can begin to question underlying assumptions on the neutrality of benchmarks or perhaps discuss the innate differences of models with different cultural origins.
 
 ## How can I use the Tool?
 Embedding visualizations can be found [here](visualizations.qmd) or in the visualizations tab. There are a wide variety of interactive plots and graphs for users to derive insights.

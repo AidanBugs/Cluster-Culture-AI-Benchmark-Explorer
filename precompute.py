@@ -371,7 +371,7 @@ def precompute_hf():
 
 
 def precompute_eci():
-    print("\n=== ECI (Epoch Composite Index) ===")
+    print("\n=== ECI (Epoch Capabilities Index) ===")
     df_scores = pd.read_csv(DATA_DIR / "eci_scores.csv")
     df_raw = pd.read_csv(DATA_DIR / "processed_data_for_eci.csv")
 
@@ -446,7 +446,7 @@ def precompute_eci():
                     print("SKIPPED (insufficient data)")
 
     return {
-        "name": "ECI (Epoch Composite Index)",
+        "name": "ECI (Epoch Capabilities Index)",
         "benchmarks": benchmarks,
         "color_fields": ["Country", "Organization", "Access", "Release Year"],
         "pca_2d": pca_2d,
