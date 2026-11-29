@@ -1,0 +1,78 @@
+---
+title: "Custom Axes"
+subtitle: "Compare any two benchmarks directly"
+title-block-banner: true
+toc: false
+---
+
+{{< include _setup.qmd >}}
+
+*Compare any two benchmarks directly.* Pick the axes and coloring below.
+
+::: {.callout-tip collapse="true"}
+## How to read this chart
+- Each dot is a model. Its position shows its actual score on the two benchmarks you picked, with no transformation.
+- Dots toward the top right did well on both; a rising diagonal pattern means the two benchmarks tend to agree.
+- Change "Color By" to see whether origin, company or year groups score differently.
+- Only models with scores on both benchmarks are shown; the count is under the title.
+:::
+
+::: {.controls-row}
+
+```{ojs}
+//| echo: false
+viewof scatter_x = Inputs.select(data.benchmarks, {
+  label: "X Axis",
+  value: data.benchmarks[0],
+})
+```
+
+```{ojs}
+//| echo: false
+viewof scatter_y = Inputs.select(data.benchmarks, {
+  label: "Y Axis",
+  value: data.benchmarks.length > 1 ? data.benchmarks[1] : data.benchmarks[0],
+})
+```
+
+```{ojs}
+//| echo: false
+viewof scatter_color = Inputs.select(data.color_fields, {
+  label: "Color By",
+  value: data.color_fields[0],
+})
+```
+
+:::
+
+```{ojs}
+//| echo: false
+{
+  const pts = data.scatter_data.points.filter(
+    p => p[scatter_x] != null && p[scatter_y] != null
+  );
+  const groups = d3.group(pts, p => String(p[scatter_color] != null ? p[scatter_color] : "Unknown"));
+  const traces = Array.from(groups, ([name, points]) => ({
+    x: points.map(p => p[scatter_x]),
+    y: points.map(p => p[scatter_y]),
+    text: points.map(p => p.Model),
+    mode: "markers",
+    type: "scatter",
+    name,
+    marker: {size: markerSizeScatter, opacity: 0.8},
+    hovertemplate:
+      `%{text}<br>${scatter_x}: %{x:.3f}<br>${scatter_y}: %{y:.3f}<extra>%{fullData.name}</extra>`,
+  }));
+
+  const n = pts.length;
+  const div = document.createElement("div");
+  Plotly.newPlot(div, traces, {
+    title: `${scatter_y} vs ${scatter_x}<br><sub>${n} models</sub>`,
+    xaxis: {title: scatter_x},
+    yaxis: {title: scatter_y},
+    width: width, height: Math.round(width * 0.56),
+    paper_bgcolor: "white", plot_bgcolor: "white",
+  }, {responsive: true});
+  return div;
+}
+```

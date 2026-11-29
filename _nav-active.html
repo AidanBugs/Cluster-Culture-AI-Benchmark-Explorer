@@ -1,11 +1,15 @@
 <script>
 // Quarto marks a navbar link active on every page in the same sidebar;
-// highlight only the link for the current page instead.
-document.querySelectorAll(".navbar .nav-link").forEach(a => {
-  const page = p => p.replace(/index\.html$/, "");
+// highlight only the link for the current page (and its dropdown) instead.
+const page = p => p.replace(/index\.html$/, "");
+document.querySelectorAll(".navbar .nav-link:not(.dropdown-toggle), .navbar .dropdown-item").forEach(a => {
   const here = page(a.pathname) === page(location.pathname);
   a.classList.toggle("active", here);
   if (here) a.setAttribute("aria-current", "page");
   else a.removeAttribute("aria-current");
+});
+document.querySelectorAll(".navbar .dropdown").forEach(menu => {
+  const toggle = menu.querySelector(".dropdown-toggle");
+  if (toggle) toggle.classList.toggle("active", !!menu.querySelector(".dropdown-item.active"));
 });
 </script>

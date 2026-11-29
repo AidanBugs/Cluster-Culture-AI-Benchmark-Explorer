@@ -9,8 +9,78 @@ This project acts as both a tool and analysis for derving insights on AI benchma
 
 I have found that basic machine learning classifier models are able to determine with high accuracy where a model is from solely based on their benchmark data. This is an immediate flag that either benchmarks are truly not as objective as we praise them to be or that there is significant cultural nuances in models that we have yet to fully explore.
 
+### Skill Hexagon
+
+*How does a single model stack up?* Each corner is a benchmark. The further the shape reaches toward a corner, the more models it beats on that test. Type in the box to pick another model.
+
+```{ojs}
+//| echo: false
+Plotly = require("https://cdn.plot.ly/plotly-2.35.2.min.js")
+radar = FileAttachment("precomputed/radar.json").json()
+```
+
+```{ojs}
+//| echo: false
+viewof radar_model = Inputs.text({
+  label: "Model",
+  datalist: radar.models.map(m => m.Model),
+  value: "Qwen/Qwen2.5-72B-Instruct",
+  placeholder: "Start typing a model name…",
+  width: 420,
+})
+```
+
+```{ojs}
+//| echo: false
+{
+  const m = radar.models.find(d => d.Model === radar_model);
+  if (!m)
+    return html`<p style="color:#888"><em>Pick a model from the suggestions.</em></p>`;
+
+  const close = a => [...a, a[0]];
+  const theta = close(radar.labels.map(l => l.replace(" (", "<br>(")));
+  const traces = [
+    {
+      type: "scatterpolar",
+      r: close(radar.labels.map(() => 50)),
+      theta,
+      name: "Typical model (50th percentile)",
+      line: {dash: "dash", color: "#999"},
+      hoverinfo: "skip",
+    },
+    {
+      type: "scatterpolar",
+      r: close(m.pct),
+      theta,
+      customdata: close(m.scores),
+      fill: "toself",
+      name: m.Model,
+      line: {color: "#2c3e50"},
+      fillcolor: "rgba(44, 62, 80, 0.3)",
+      hovertemplate: "%{theta}<br>Score: %{customdata}<br>Better than %{r:.0f}% of models<extra></extra>",
+    },
+  ];
+
+  const size = Math.min(width, 640);
+  const div = document.createElement("div");
+  Plotly.newPlot(div, traces, {
+    polar: {
+      radialaxis: {range: [0, 100], ticksuffix: "%", tickfont: {size: 10}, showticklabels: size >= 480},
+      angularaxis: {rotation: 90, direction: "clockwise"},
+    },
+    legend: {orientation: "h", y: -0.1},
+    margin: {l: 110, r: 110, t: 50, b: 40},
+    width: size, height: size,
+    paper_bgcolor: "white",
+  }, {responsive: true});
+  return div;
+}
+```
+
 ## How can I use the Tool?
-All visualizations can be found [here](visualizations.qmd) or in the visualizations tab. There are a wide variety of interactive plots and graphs for users to derive insights.
+Embedding visualizations can be found [here](visualizations.qmd) or in the visualizations tab. There are a wide variety of interactive plots and graphs for users to derive insights.
+
+There are also interactive pages for [custom-axes](custom-axes.qmd) allowing you to see the correlation between different benchmarks. There is also a [classifier](classifier.qmd) page where you can test different configurations of classifier models on predicting where a model is from.
 
 ## Where is the Data From?
 Check out the [About the Data](about-data.qmd) tab to learn more about the data, the benchmarks and some of the data processing techniques.

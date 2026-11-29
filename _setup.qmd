@@ -1,0 +1,94 @@
+```{ojs}
+//| echo: false
+Plotly = require("https://cdn.plot.ly/plotly-2.35.2.min.js")
+```
+
+```{ojs}
+//| echo: false
+hf_data = FileAttachment("precomputed/hf.json").json()
+eci_data = FileAttachment("precomputed/eci.json").json()
+```
+
+```{ojs}
+//| echo: false
+markerSize = Math.max(4, Math.round(width / 160))
+markerSize3d = Math.max(3, Math.round(width / 256))
+markerSizeScatter = Math.max(5, Math.round(width / 142))
+```
+
+```{=html}
+<style>
+  html, body { overscroll-behavior: none; }
+  .quarto-title-banner { margin-top: 0 !important; padding-top: 1.5rem; }
+  #title-block-header { margin-block-end: 0; }
+  .ojs-input { margin-bottom: 0.5rem; }
+  .ojs-input label { font-weight: 600; font-size: 0.9rem; }
+  .ojs-input input[type="radio"] { accent-color: #2c3e50; }
+  .controls-row { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-start; }
+  .controls-row .cell { flex: 1; min-width: 0; }
+  .controls-row select {
+    width: 100%;
+    max-width: 220px;
+    padding: 0.35rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 0.85rem;
+    accent-color: #2c3e50;
+  }
+</style>
+```
+
+```{=html}
+<style>
+  .term { border-bottom: 1px dotted currentColor; cursor: help; }
+</style>
+<script>
+const GLOSSARY = {
+  pca: "Principal Component Analysis: boils many benchmark scores down to a few summary numbers while keeping as much of the difference between models as possible.",
+  pc: "Principal component: one of those summary numbers. PC1 captures the biggest differences between models, PC2 the next biggest, and so on.",
+  variance: "Explained variance: the share of all the differences between models that this axis captures. Higher means the axis tells more of the story.",
+  standardized: "Standardized: each benchmark is rescaled to the same range so they can be compared, even if one is scored out of 100 and another out of 1.",
+  loading: "Loading: how strongly a benchmark pushes models along a principal component. Big positive or negative values mean that benchmark matters a lot for that axis.",
+  umap: "UMAP: places models with similar score patterns near each other. Good at showing clusters, but the axes and the distances between far-apart clusters have no direct meaning.",
+  spearman: "Spearman correlation: a number from -1 to 1. Near 1 means two things rise together, near -1 means one rises as the other falls, near 0 means no clear link.",
+  classifier: "Classifier: a model that learns from examples to sort things into groups, here guessing a model's origin, company or upload year from its benchmark scores.",
+  test: "Test set: models held back during training, so the classifier is graded on models it has never seen.",
+  baseline: "Baseline: the accuracy you would get by always guessing the most common group. A useful classifier should clearly beat it.",
+  roc: "ROC curve: shows the trade-off between catching members of a group and wrongly flagging others, as the classifier is made more or less strict.",
+  auc: "AUC (area under the curve): 0.5 means no better than a coin flip, 1.0 means perfect separation.",
+  importance: "Feature importance: how much the classifier relied on each benchmark when making its guesses.",
+};
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll(".term").forEach(el => { el.tabIndex = 0; });
+  tippy(".term", {
+    content: el => GLOSSARY[el.dataset.term] || "",
+    theme: "quarto",
+    maxWidth: 320,
+  });
+});
+</script>
+```
+
+```{ojs}
+//| echo: false
+viewof dataset = Inputs.radio(
+  new Map([
+    ["Open LLM Leaderboard", "hf"],
+    ["ECI (Epoch Composite Index)", "eci"]
+  ]),
+  {label: "Dataset", value: "hf"}
+)
+```
+
+```{ojs}
+//| echo: false
+data = dataset === "hf" ? hf_data : eci_data
+```
+
+```{ojs}
+//| echo: false
+scoreHover = p => [
+  p.Model,
+  ...data.benchmarks.map(b => `${b}: ${p[b] != null ? p[b].toFixed(3) : "n/a"}`),
+].join("<br>")
+```

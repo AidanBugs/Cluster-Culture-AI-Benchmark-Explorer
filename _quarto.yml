@@ -3,6 +3,8 @@ project:
   render:
     - index.qmd
     - visualizations.qmd
+    - custom-axes.qmd
+    - classifier.qmd
     - about-data.qmd
     - essay.qmd
 
@@ -13,7 +15,13 @@ website:
       - text: "Home"
         href: index.qmd
       - text: "Visualizations"
-        href: visualizations.qmd
+        menu:
+          - text: "Embedding Space"
+            href: visualizations.qmd
+          - text: "Custom Axes"
+            href: custom-axes.qmd
+          - text: "Classifier"
+            href: classifier.qmd
       - text: "About the Data"
         href: about-data.qmd
       - text: "Essay"
@@ -25,10 +33,14 @@ website:
       contents:
         - text: "Home"
           href: index.qmd
-        - section: "Open LLM / ECI"
+        - section: "Visualizations"
           contents:
-            - text: "All Visualizations"
+            - text: "Embedding Space"
               href: visualizations.qmd
+            - text: "Custom Axes"
+              href: custom-axes.qmd
+            - text: "Classifier"
+              href: classifier.qmd
         - section: "Background"
           contents:
             - text: "About the Data"

@@ -175,6 +175,23 @@ def compute_scatter_data(df, benchmarks):
     return {"benchmarks": selected, "points": points}
 
 
+# ── Skill radar ───────────────────────────────────────────────────────────────
+
+def compute_radar(df, benchmarks, labels):
+    """Raw scores plus percentile ranks for models with every benchmark score."""
+    df = df.dropna(subset=benchmarks)
+    pct = df[benchmarks].rank(pct=True) * 100
+    models = [
+        {
+            "Model": row["Model"],
+            "scores": [round(float(row[b]), 2) for b in benchmarks],
+            "pct": [round(float(pct.at[i, b]), 1) for b in benchmarks],
+        }
+        for i, row in df.iterrows()
+    ]
+    return {"benchmarks": benchmarks, "labels": labels, "models": models}
+
+
 # ── Classifier ────────────────────────────────────────────────────────────────
 
 def compute_classifier(df, benchmarks, classifier, target_col, target_label,
@@ -303,6 +320,12 @@ def precompute_hf():
     print("  Scatter data...")
     scatter = compute_scatter_data(df, benchmarks)
 
+    print("  Skill radar...")
+    radar = compute_radar(df, benchmarks, [
+        "BBH (reasoning)", "GPQA (science)", "IFEval (instructions)",
+        "MATH Lvl 5 (math)", "MMLU-PRO (knowledge)", "MuSR (multi-step)",
+    ])
+
     print("  Classifiers...")
     targets = {
         "origin":       ("Origin",       "Origin / Country"),
@@ -343,6 +366,7 @@ def precompute_hf():
         "classifier_targets": {k: {"col": v[0], "label": v[1]} for k, v in targets.items()},
         "classifier_origin_filters": {k: {"label": v[1]} for k, v in origin_filters.items()},
         "classifier_results": clf_results,
+        "radar": radar,
     }
 
 
@@ -503,6 +527,14 @@ if __name__ == "__main__":
         refresh_eci_data()
 
     hf = precompute_hf()
+    # Written separately so the home page doesn't load all of hf.json
+    radar = hf.pop("radar")
+    out = OUT_DIR / "radar.json"
+    print(f"\nWriting {out}...")
+    with open(out, "w") as f:
+        json.dump(radar, f, cls=NumpyEncoder)
+    print(f"  {out.stat().st_size / 1024:.0f} KB")
+
     out = OUT_DIR / "hf.json"
     print(f"\nWriting {out}...")
     with open(out, "w") as f:

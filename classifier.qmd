@@ -1,0 +1,188 @@
+---
+title: "Classifier"
+subtitle: "Can benchmark scores reveal where a model comes from?"
+title-block-banner: true
+---
+
+{{< include _setup.qmd >}}
+
+*Can you tell where a model comes from just by its benchmark scores?* A [classifier]{.term data-term="classifier"} tries to guess.
+
+::: {.callout-tip collapse="true"}
+## How to read this chart
+- Pick a classifier method, what it should guess (the target) and which models to include.
+- The classifier learns from three quarters of the models, then is graded on the remaining quarter, the [test set]{.term data-term="test"}.
+- Only the 8 most common groups are kept, and groups with fewer than 3 models are dropped.
+- If it guesses well above the [baseline]{.term data-term="baseline"}, models from different groups really do have different benchmark "fingerprints".
+:::
+
+::: {.controls-row}
+
+```{ojs}
+//| echo: false
+viewof clf_type = Inputs.select(["svm", "dt", "lr"], {
+  label: "Classifier",
+  format: x => ({"svm": "SVM (RBF)", "dt": "Decision Tree", "lr": "Logistic Regression"})[x],
+  value: "svm"
+})
+```
+
+```{ojs}
+//| echo: false
+clf_target_keys = Object.keys(data.classifier_targets)
+viewof clf_target = Inputs.select(clf_target_keys, {
+  label: "Target",
+  format: x => data.classifier_targets[x].label,
+  value: clf_target_keys[0]
+})
+```
+
+```{ojs}
+//| echo: false
+clf_origin_keys = Object.keys(data.classifier_origin_filters)
+viewof clf_origins = Inputs.select(clf_origin_keys, {
+  label: "Origin Filter",
+  format: x => data.classifier_origin_filters[x].label,
+  value: clf_origin_keys[0]
+})
+```
+
+:::
+
+```{ojs}
+//| echo: false
+clf_key = `${clf_type}|${clf_target}|${clf_origins}`
+clf_result = data.classifier_results.hasOwnProperty(clf_key) ? data.classifier_results[clf_key] : null
+```
+
+## Confusion Matrix
+
+*Where does the classifier get it right, and what does it confuse?*
+
+::: {.callout-tip collapse="true"}
+## How to read this chart
+- Rows are the true group and columns are the classifier's guess.
+- The diagonal from top left to bottom right shows correct guesses; anything off it is a mistake.
+- Numbers are counts of models. Darker color means a higher share of that row, so each row's colors show how that group's models were labeled.
+- Compare the accuracy in the title with the "always guessing" [baseline]{.term data-term="baseline"}. A small gap means the classifier learned little.
+:::
+
+```{ojs}
+//| echo: false
+{
+  if (!clf_result)
+    return html`<p style="color:#888"><em>Not enough data for this combination.</em></p>`;
+
+  const d = clf_result;
+  const cm_norm = d.cm.map(row => {
+    const s = row.reduce((a, b) => a + b, 0) || 1;
+    return row.map(v => v / s);
+  });
+
+  const traces = [{
+    z: cm_norm,
+    x: d.labels,
+    y: d.labels,
+    type: "heatmap",
+    colorscale: [[0, "#e0e0e0"], [0.5, "#6baed6"], [1, "#08519c"]],
+    zmin: 0, zmax: 1,
+    text: d.cm,
+    texttemplate: "%{text}",
+    hovertemplate: "True: %{y}<br>Pred: %{x}<br>Count: %{text}<br>Rate: %{z:.1%}<extra></extra>",
+  }];
+
+  const div = document.createElement("div");
+  Plotly.newPlot(div, traces, {
+    title: `Confusion Matrix — ${d.clf_name} predicting ${d.target_label}<br><sub>Accuracy: ${(d.accuracy*100).toFixed(1)}% (always guessing ${d.baseline_label}: ${(d.baseline_accuracy*100).toFixed(1)}%) · ${d.n_test} test samples · Origins: ${d.origin_label}</sub>`,
+    xaxis: {title: "Predicted"},
+    yaxis: {title: "True", autorange: "reversed"},
+    width: width, height: Math.round(width * 0.8),
+    paper_bgcolor: "white", plot_bgcolor: "white",
+  }, {responsive: true});
+  return div;
+}
+```
+
+## ROC Curve
+
+*How well does the classifier separate each group from the rest?* Shown as an [ROC curve]{.term data-term="roc"}.
+
+::: {.callout-tip collapse="true"}
+## How to read this chart
+- There is one curve per group. Curves bowing toward the top left corner are better.
+- The dashed diagonal is random guessing.
+- Each curve's [AUC]{.term data-term="auc"} sums it up as one number: 0.5 is a coin flip and 1.0 is perfect. The title shows the average across groups.
+- AUC for small groups is less reliable because few test models are behind it.
+:::
+
+```{ojs}
+//| echo: false
+{
+  if (!clf_result) return html``;
+
+  const d = clf_result;
+  const traces = Object.values(d.roc).map(r => ({
+    x: r.fpr,
+    y: r.tpr,
+    mode: "lines",
+    name: `${r.label} (AUC=${r.auc.toFixed(3)})`,
+  }));
+
+  traces.push({
+    x: [0, 1], y: [0, 1],
+    mode: "lines",
+    line: {dash: "dash", color: "gray"},
+    name: "Random (AUC=0.500)",
+  });
+
+  const div = document.createElement("div");
+  Plotly.newPlot(div, traces, {
+    title: `ROC Curve — ${d.clf_name} predicting ${d.target_label}<br><sub>Macro AUC: ${d.macro_auc.toFixed(3)}</sub>`,
+    xaxis: {title: "False Positive Rate", constrain: "domain", scaleanchor: "y"},
+    yaxis: {title: "True Positive Rate", constrain: "domain"},
+    width: Math.min(width, 800), height: Math.min(width, 800),
+    paper_bgcolor: "white", plot_bgcolor: "white",
+    legend: {x: 0.6, y: 0.05},
+  }, {responsive: true});
+  return div;
+}
+```
+
+## Feature Importances
+
+*Which benchmarks did the classifier rely on most?* See [feature importance]{.term data-term="importance"}.
+
+::: {.callout-tip collapse="true"}
+## How to read this chart
+- Longer bars mean the classifier leaned more on that benchmark to tell groups apart.
+- For Decision Tree, this is how much each benchmark improved its splits. For Logistic Regression, it is the average size of each benchmark's weight.
+- SVM has no built-in measure, so nothing is shown for it.
+- Importance shows what helps tell groups apart, not which benchmark is "better".
+:::
+
+```{ojs}
+//| echo: false
+{
+  if (!clf_result || !clf_result.importances)
+    return html`<p style="color:#888"><em>No feature importances for this classifier (SVM has none natively).</em></p>`;
+
+  const d = clf_result;
+  const entries = Object.entries(d.importances).sort((a, b) => a[1] - b[1]);
+
+  const traces = [{
+    y: entries.map(e => e[0]),
+    x: entries.map(e => e[1]),
+    type: "bar",
+    orientation: "h",
+  }];
+
+  const div = document.createElement("div");
+  Plotly.newPlot(div, traces, {
+    title: `Feature Importances — ${d.clf_name}`,
+    xaxis: {title: "Importance"},
+    width: width, height: Math.round(width * 0.56),
+    paper_bgcolor: "white", plot_bgcolor: "white",
+  }, {responsive: true});
+  return div;
+}
+```
