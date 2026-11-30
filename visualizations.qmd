@@ -4,8 +4,8 @@ subtitle: "Mapping AI models by their benchmark score patterns"
 title-block-banner: true
 ---
 
-::: {.callout-note}
 ## About this page
+
 Every AI model on this site has scores on a set of tests, called benchmarks. This page turns those scores into **maps**: each model becomes a dot, and models that perform alike are placed near each other. The question is whether models from the same country or company end up in the same neighborhood, sharing a recognizable pattern of strengths and weaknesses.
 
 - **Pick a dataset** with the buttons below. *Open LLM Leaderboard* covers thousands of mostly open-source models tested on 6 benchmarks. *ECI (Epoch Capabilities Index)* covers about a hundred well-known models from major AI labs, tracked by Epoch AI.
@@ -15,7 +15,6 @@ Every AI model on this site has scores on a set of tests, called benchmarks. Thi
 - **What to look for:** areas where one color dominates. That suggests models from that place tend to score in a similar way.
 
 The two methods, UMAP and PCA, draw the map differently. UMAP is best at showing clusters, and PCA has axes you can interpret. Charts that agree are more convincing than either alone.
-:::
 
 {{< include _setup.qmd >}}
 

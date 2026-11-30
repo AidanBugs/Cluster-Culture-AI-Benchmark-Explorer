@@ -4,8 +4,8 @@ subtitle: "Can benchmark scores reveal where a model comes from?"
 title-block-banner: true
 ---
 
-::: {.callout-note}
 ## About this page
+
 This page asks a simple question: **if you only knew an AI model's test scores, could you guess where it was made?** A classifier is a computer program that learns patterns from examples and then makes guesses. If it guesses much better than chance, models from different places really do have different benchmark "fingerprints".
 
 - **Pick a dataset** with the buttons below. *Open LLM Leaderboard* covers thousands of mostly open-source models tested on 6 benchmarks. *ECI (Epoch Capabilities Index)* covers about a hundred well-known models from major AI labs, tracked by Epoch AI.
@@ -18,9 +18,10 @@ This page asks a simple question: **if you only knew an AI model's test scores, 
 - Open **"How to read this chart"** under any result for a plain-language guide, and hover over or tap dotted-underlined words for definitions.
 
 Results are calculated ahead of time, so changing a setting switches instantly between saved results instead of retraining.
-:::
 
 {{< include _setup.qmd >}}
+
+## Settings
 
 *Can you tell where a model comes from just by its benchmark scores?* A [classifier]{.term data-term="classifier"} tries to guess.
 
