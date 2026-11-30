@@ -308,6 +308,7 @@ def precompute_hf():
     benchmarks = [
         "oll_BBH", "oll_GPQA", "oll_IFEval", "oll_MATH_lvl5", "oll_MMLU_PRO", "oll_MUSR",
     ]
+    df = df.dropna(subset=benchmarks).copy()
 
     print("  PCA...")
     pca_2d = compute_pca(df, benchmarks, dims=2)

@@ -26,8 +26,45 @@ The Open LLM Leaderboard was a public ranking of open-weight language models hos
 
 ## ECI (Epoch Capabilities Index)
 
-I encourage readers to check out the [EPOCH AI site](https://epoch.ai/benchmarks?view=graph&tab=eci) to learn more about the EPOCH AI data. The key note here is that the Epoch Capabilities Index is a weighted average over benchmark scores BUT not all models have a score for all the trained benchmark. In order to do proper analysis I filtered to only use optimal subsets of benchmarks and models such that each model would have a score in the benchmark subset. The data is updating every few days as they bring in new models and fill in benchmark scores so as time elapses this data source will be more filled and allows me to analyze the closed source models. 
+I encourage readers to check out the [Epoch AI site](https://epoch.ai/benchmarks?view=graph&tab=eci) to learn more about the EPOCH AI data. The key note here is that the Epoch Capabilities Index is a weighted average over benchmark scores, BUT not all models have a score for every benchmark. In order to do proper analysis I filtered to only use optimal subsets of benchmarks and models such that each model would have a score in the benchmark subset. The data is updated every few days as they bring in new models and fill in benchmark scores so as time goes on this data source will fill in, allowing me to analyze the closed source models.
+
+These are the 4 benchmarks currently picked for the ECI analysis. Since the subset is chosen automatically to keep as many models as possible, it can change as Epoch adds new scores.
+
+| Benchmark | What it tests | Categories / content | Format | Origin |
+|---|---|---|---|---|
+| **GPQA Diamond** | The hardest subset of GPQA: expert-level science questions that are hard to answer even with web search | Biology, physics, chemistry | 198 multiple-choice questions (4 options), 0-shot chain-of-thought, accuracy | US, NYU with Cohere and Anthropic (Rein et al., 2023) |
+| **OTIS Mock AIME 2024-2025** | Competition math harder than MATH Level 5 but easier than FrontierMath | Problems from the OTIS Mock AIME 2024, 2025 (I) and 2025 (II) exams | 45 problems (15 per exam) with integer answers from 0 to 999, 0-shot chain-of-thought, accuracy | US, problems written by students in Evan Chen's OTIS program, benchmark run by Epoch AI |
+| **DTBench** (Decision Theory Benchmark) | Reasoning about decision-theoretic situations, such as predicting a model's own behavior or interacting with (near) copies of itself | Mostly original questions written by decision theory researcher Caspar Oesterheld | 407 handcrafted multiple-choice questions, accuracy (the "capabilities" part, nearly saturated) | US, Redwood Research; part of the Conceptual Reasoning Index with Anthropic (2026) |
+| **LMCA** (Language Model Conceptual Argumentation) | How well a model judges conceptual arguments, measured by how closely its ratings match expert ratings | Arguments about decision theory, philosophy and risks from advanced AI | 560 position texts, 1,461 arguments and 2,140 expert ratings; scored by agreement with human ratings | US, Redwood Research; part of the Conceptual Reasoning Index with Anthropic (2026) |
 
 ## Methodology
 
-*Describe PCA, UMAP, classifier approach, etc.*
+Everything on the interactive pages is calculated ahead of time by `precompute.py`, so when you change a setting the page is just swapping between saved results rather than retraining anything. Both datasets go through the same pipeline separately, and every step with randomness in it uses the same seed (`random_state=42`) so the results come out the same every time.
+
+### Cleaning the Data
+
+The first thing I do is make sure every model actually has a full set of scores. For the Open LLM Leaderboard this is easy: any model missing a score on one of the 6 benchmarks gets dropped, which still leaves 4,497 of the 4,595 models. ECI is trickier since its coverage is a lot patchier (as mentioned above), so I look at the 15 most commonly reported benchmarks and pick the 4 that the most models have complete scores on, then only keep those models.
+
+After that every benchmark gets standardized, meaning it is rescaled so the average is 0 and the spread is 1. Without this, a benchmark scored out of 100 would drown out one scored out of 1 just because its numbers are bigger. Each model is also tagged with where its developer is based, which company or organization made it, and the year it was released or uploaded. These tags are what the charts get colored by and what the classifiers try to guess.
+
+### PCA
+
+PCA (Principal Component Analysis) is a way of taking all of a model's benchmark scores and boiling them down to a few summary numbers called principal components. PC1 is the direction where models differ the most, PC2 is the next biggest difference, and so on. The percentage on each axis is how much of the total difference between models that axis captures.
+
+The nice thing about PCA is that the axes actually mean something and distances are roughly honest, so two models far apart on the map really did perform differently. To figure out what each axis means you look at the loadings, which show how much each benchmark pushes a model along that axis. In both datasets PC1 ends up being something like "overall ability" since every benchmark loads on it about equally, and it accounts for about 74% of the differences in the Open LLM Leaderboard and 93% in ECI. That is basically the reductionist single score I complain about on the home page. The more interesting stuff tends to be in PC2 and PC3, which describe the *shape* of a model's strengths and weaknesses rather than how good it is overall.
+
+### UMAP
+
+UMAP (Uniform Manifold Approximation and Projection) also squishes the scores down to a 2D map, but it cares much more about keeping neighbors together. Models with similar score patterns end up next to each other, which makes it great for spotting clusters. The tradeoff is that the axes have no units, and the gap between two far-apart clusters doesn't really tell you how different they are. I use `n_neighbors=10` and `min_dist=0.1`.
+
+Since the UMAP axes don't mean anything on their own, I check the Spearman correlation between each benchmark and each axis to get a rough idea of what they line up with. A value near +1 means models further along the axis tend to score higher on that benchmark, near −1 means they tend to score lower, and near 0 means there isn't much of a link. I show both PCA and UMAP because if the same groups separate in both, that is a lot more convincing than either one alone.
+
+### Classifiers
+
+The classifiers are the core test of this project: given only a model's benchmark scores, can a simple machine learning model guess where it came from? I use three standard methods from scikit-learn, an SVM (RBF kernel, `C=1.0`), a Decision Tree (`max_depth=5`) and Logistic Regression (`max_iter=2000`). If all three come to the same conclusion it is much harder to write the result off as a fluke of one method.
+
+The classifiers can try to guess the developer's country, the company or organization, or (Open LLM Leaderboard only) the upload year. There is also a filter to only look at US and Chinese models, which is the comparison I am most interested in. To keep things fair I only keep the 8 most common groups and drop any group with fewer than 3 models. Each classifier trains on 75% of the models and is then graded on the other 25%, which it has never seen before. The split keeps the mix of groups the same in both halves when there are enough models to do so.
+
+The most important number is the accuracy compared to the baseline. The baseline is what you would get by just always guessing the most common group, so if 70% of the models are American, a classifier that always says "United States" gets 70% without learning anything. The bigger the gap between the classifier's accuracy and that baseline, the stronger the benchmark fingerprint.
+
+The rest of the results help explain that number. The confusion matrix shows which groups get mixed up with each other. The ROC curves show how well the classifier separates each group from all the others, summed up by the AUC, where 0.5 is a coin flip and 1.0 is perfect (AUC for small groups is less reliable since only a few test models are behind it). Lastly, feature importance shows which benchmarks the classifier leaned on most. For the Decision Tree this is how much each benchmark helped it split the groups, and for Logistic Regression it is the average size of each benchmark's weight. The SVM doesn't have a built-in version of this. Importance only tells you which benchmarks help tell groups apart, not which benchmark is "better".
