@@ -80,7 +80,7 @@ viewof radar_model = Inputs.text({
 }
 ```
 
-This project is all about how looking at a model's radar plot like this alone is enough for simple machine learning models to predict with over 80% accuracy where a model is from (default SVM configuration on HuggingFace, see [Classifier Page](classifier.qmd). No other clues or information, just this simple little skill plot. Thus we can begin to question underlying assumptions on the neutrality of benchmarks or perhaps discuss the innate differences of models with different cultural origins.
+This project is all about how looking at a model's radar plot like this alone is enough for simple machine learning models to predict with over 80% accuracy where a model is from (default SVM configuration on HuggingFace, see [Classifier Page](classifier.qmd)). No other clues or information, just this simple little skill plot. Thus we can begin to question underlying assumptions on the neutrality of benchmarks or perhaps discuss the innate differences of models with different cultural origins.
 
 ## FAQs
 
