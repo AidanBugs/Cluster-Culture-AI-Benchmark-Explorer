@@ -26,7 +26,8 @@ The two methods, UMAP and PCA, draw the map differently. UMAP is best at showing
 ## How to read this chart
 - Each dot is one AI model. Hover over it to see its benchmark scores.
 - Models with similar score patterns end up near each other. Look for clumps, and whether a clump is mostly one color.
-- Colors show where the model's developer is based. If colors form separate clumps, models from different places tend to score differently.
+- Colors show where the model's developer is based. If colors form separate clumps, models from different places tend to score differently. Each place keeps the same color on every chart.
+- Models with unknown origin are hidden at first. Click "Unknown" in the legend to show them in gray.
 - **The axes have no units or meaning**, and the distance between two far-apart clusters doesn't tell you how different they are.
 - Scores are [standardized]{.term data-term="standardized"} first, and models without scores on every benchmark are left out.
 - The next chart shows which benchmarks line up with each UMAP axis.
@@ -37,16 +38,16 @@ The two methods, UMAP and PCA, draw the map differently. UMAP is best at showing
 {
   const d = data.umap_2d;
   const colorField = data.color_fields[0];
-  const groups = d3.group(d.points, p => (p[colorField] != null ? p[colorField] : "Unknown"));
-  const traces = Array.from(groups, ([name, pts]) => ({
+  const traces = groupPoints(d.points, colorField).map(([name, pts]) => ({
+    ...groupStyle(colorField, name),
+    name: `${name} (n=${pts.length})`,
     x: pts.map(p => p.UMAP1),
     y: pts.map(p => p.UMAP2),
     text: pts.map(scoreHover),
     mode: "markers",
     type: "scatter",
-    name: String(name),
-    marker: {size: markerSize, opacity: 0.85},
-    hovertemplate: "%{text}<extra>%{fullData.name}</extra>",
+    marker: {size: markerSize, opacity: 0.85, color: groupColor(colorField, name)},
+    hovertemplate: `%{text}<extra>${name}</extra>`,
   }));
 
   const div = document.createElement("div");
@@ -145,16 +146,16 @@ The two methods, UMAP and PCA, draw the map differently. UMAP is best at showing
 {
   const d = data.pca_2d;
   const colorField = data.color_fields[0];
-  const groups = d3.group(d.points, p => (p[colorField] != null ? p[colorField] : "Unknown"));
-  const traces = Array.from(groups, ([name, pts]) => ({
+  const traces = groupPoints(d.points, colorField).map(([name, pts]) => ({
+    ...groupStyle(colorField, name),
+    name: `${name} (n=${pts.length})`,
     x: pts.map(p => p.PC1),
     y: pts.map(p => p.PC2),
     text: pts.map(scoreHover),
     mode: "markers",
     type: "scatter",
-    name: String(name),
-    marker: {size: markerSize, opacity: 0.85},
-    hovertemplate: "%{text}<extra>%{fullData.name}</extra>",
+    marker: {size: markerSize, opacity: 0.85, color: groupColor(colorField, name)},
+    hovertemplate: `%{text}<extra>${name}</extra>`,
   }));
 
   const div = document.createElement("div");
@@ -185,17 +186,17 @@ The two methods, UMAP and PCA, draw the map differently. UMAP is best at showing
 {
   const d = data.pca_3d;
   const colorField = data.color_fields[0];
-  const groups = d3.group(d.points, p => (p[colorField] != null ? p[colorField] : "Unknown"));
-  const traces = Array.from(groups, ([name, pts]) => ({
+  const traces = groupPoints(d.points, colorField).map(([name, pts]) => ({
+    ...groupStyle(colorField, name),
+    name: `${name} (n=${pts.length})`,
     x: pts.map(p => p.PC1),
     y: pts.map(p => p.PC2),
     z: pts.map(p => p.PC3),
     text: pts.map(scoreHover),
     mode: "markers",
     type: "scatter3d",
-    name: String(name),
-    marker: {size: markerSize3d, opacity: 0.85},
-    hovertemplate: "%{text}<extra>%{fullData.name}</extra>",
+    marker: {size: markerSize3d, opacity: 0.85, color: groupColor(colorField, name)},
+    hovertemplate: `%{text}<extra>${name}</extra>`,
   }));
 
   const div = document.createElement("div");

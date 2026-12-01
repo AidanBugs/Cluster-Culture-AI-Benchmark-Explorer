@@ -27,7 +27,10 @@ Benchmark names are short codes. See [About the Data](about-data.qmd) for what e
 ## How to read this chart
 - Each dot is a model. Its position shows its actual score on the two benchmarks you picked, with no transformation.
 - Dots toward the top right did well on both; a rising diagonal pattern means the two benchmarks tend to agree.
-- Change "Color By" to see whether origin, company or year groups score differently.
+- Change "Color By" to see whether origin, company or year groups score differently. Each group keeps the same color across charts.
+- Each legend entry shows the group's size (n) and its [Spearman correlation]{.term data-term="spearman"} (ρ) between the two benchmarks. The overall ρ, across every model including Unknown, is under the title.
+- Turn on "Trend Lines" to draw a straight best-fit line through each group. A group whose line sits above or below the others does better or worse on the Y benchmark at the same X score.
+- Models in the Unknown group are hidden at first. Click "Unknown" in the legend to show them in gray.
 - Only models with scores on both benchmarks are shown; the count is under the title.
 :::
 
@@ -57,7 +60,42 @@ viewof scatter_color = Inputs.select(data.color_fields, {
 })
 ```
 
+```{ojs}
+//| echo: false
+viewof scatter_trend = Inputs.toggle({label: "Trend Lines", value: false})
+```
+
 :::
+
+```{ojs}
+//| echo: false
+// Spearman correlation: Pearson correlation of ranks, with ties given their average rank.
+spearman = (x, y) => {
+  if (x.length < 3) return NaN;
+  const rank = a => {
+    const idx = a.map((_, i) => i).sort((i, j) => a[i] - a[j]);
+    const r = new Array(a.length);
+    for (let i = 0; i < idx.length; ) {
+      let j = i;
+      while (j + 1 < idx.length && a[idx[j + 1]] === a[idx[i]]) j++;
+      for (let k = i; k <= j; k++) r[idx[k]] = (i + j) / 2 + 1;
+      i = j + 1;
+    }
+    return r;
+  };
+  const rx = rank(x), ry = rank(y);
+  const mx = d3.mean(rx), my = d3.mean(ry);
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < rx.length; i++) {
+    sxy += (rx[i] - mx) * (ry[i] - my);
+    sxx += (rx[i] - mx) ** 2;
+    syy += (ry[i] - my) ** 2;
+  }
+  return sxx && syy ? sxy / Math.sqrt(sxx * syy) : NaN;
+}
+
+fmtRho = r => (Number.isNaN(r) ? "n/a" : r.toFixed(2))
+```
 
 ```{ojs}
 //| echo: false
@@ -65,23 +103,48 @@ viewof scatter_color = Inputs.select(data.color_fields, {
   const pts = data.scatter_data.points.filter(
     p => p[scatter_x] != null && p[scatter_y] != null
   );
-  const groups = d3.group(pts, p => String(p[scatter_color] != null ? p[scatter_color] : "Unknown"));
-  const traces = Array.from(groups, ([name, points]) => ({
-    x: points.map(p => p[scatter_x]),
-    y: points.map(p => p[scatter_y]),
-    text: points.map(p => p.Model),
-    mode: "markers",
-    type: "scatter",
-    name,
-    marker: {size: markerSizeScatter, opacity: 0.8},
-    hovertemplate:
-      `%{text}<br>${scatter_x}: %{x:.3f}<br>${scatter_y}: %{y:.3f}<extra>%{fullData.name}</extra>`,
-  }));
+  const traces = [];
+  for (const [name, points] of groupPoints(pts, scatter_color)) {
+    const x = points.map(p => p[scatter_x]);
+    const y = points.map(p => p[scatter_y]);
+    const rho = spearman(x, y);
+    const style = groupStyle(scatter_color, name);
+    const color = groupColor(scatter_color, name);
+    traces.push({
+      ...style,
+      name: `${name} (n=${points.length}, ρ=${fmtRho(rho)})`,
+      x, y,
+      text: points.map(p => p.Model),
+      mode: "markers",
+      type: "scatter",
+      marker: {size: markerSizeScatter, opacity: 0.8, color},
+      hovertemplate:
+        `%{text}<br>${scatter_x}: %{x:.3f}<br>${scatter_y}: %{y:.3f}<extra>${name}</extra>`,
+    });
+
+    // Least-squares line across the group's x range; follows its group's legend toggle.
+    const [x0, x1] = d3.extent(x);
+    if (scatter_trend && points.length >= 3 && x0 !== x1) {
+      const mx = d3.mean(x), my = d3.mean(y);
+      const slope = d3.sum(x, (xi, i) => (xi - mx) * (y[i] - my)) / d3.sum(x, xi => (xi - mx) ** 2);
+      traces.push({
+        ...style,
+        showlegend: false,
+        x: [x0, x1],
+        y: [my + slope * (x0 - mx), my + slope * (x1 - mx)],
+        mode: "lines",
+        type: "scatter",
+        line: {color, width: 2},
+        hovertemplate: `${name} trend<br>Spearman ρ = ${fmtRho(rho)}<extra></extra>`,
+      });
+    }
+  }
 
   const n = pts.length;
+  const rhoAll = spearman(pts.map(p => p[scatter_x]), pts.map(p => p[scatter_y]));
   const div = document.createElement("div");
   Plotly.newPlot(div, traces, {
-    title: `${scatter_y} vs ${scatter_x}<br><sub>${n} models</sub>`,
+    title: `${scatter_y} vs ${scatter_x}<br><sub>${n} models · Spearman ρ across all models: ${fmtRho(rhoAll)}</sub>`,
     xaxis: {title: scatter_x},
     yaxis: {title: scatter_y},
     width: width, height: Math.round(width * 0.56),

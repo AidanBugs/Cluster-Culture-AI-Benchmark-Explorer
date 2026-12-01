@@ -11,9 +11,9 @@ eci_data = FileAttachment("precomputed/eci.json").json()
 
 ```{ojs}
 //| echo: false
-markerSize = Math.max(4, Math.round(width / 160))
-markerSize3d = Math.max(3, Math.round(width / 256))
-markerSizeScatter = Math.max(5, Math.round(width / 142))
+markerSize = Math.max(3, Math.min(5, Math.round(width / 250)))
+markerSize3d = Math.max(2, Math.min(3, Math.round(width / 400)))
+markerSizeScatter = Math.max(3, Math.min(6, Math.round(width / 200)))
 ```
 
 ```{=html}
@@ -83,6 +83,44 @@ viewof dataset = Inputs.radio(
 ```{ojs}
 //| echo: false
 data = dataset === "hf" ? hf_data : eci_data
+```
+
+```{ojs}
+//| echo: false
+UNKNOWN = "Unknown"
+groupKey = (p, field) => (p[field] != null && p[field] !== "" ? String(p[field]) : UNKNOWN)
+
+// One fixed color per group, per color field, so a group keeps its color on
+// every chart. Groups are ranked by size; Unknown is gray and drawn underneath.
+colorMaps = {
+  const maps = {};
+  for (const field of data.color_fields) {
+    const counts = d3.rollup(data.scatter_data.points, v => v.length, p => groupKey(p, field));
+    const keys = [...counts.keys()]
+      .filter(k => k !== UNKNOWN)
+      .sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b));
+    maps[field] = new Map([
+      [UNKNOWN, "#bbbbbb"],
+      ...keys.map((k, i) => [k, d3.schemeTableau10[i % 10]]),
+    ]);
+  }
+  return maps;
+}
+
+groupPoints = (points, field) => {
+  const order = [...colorMaps[field].keys()];
+  return Array.from(d3.group(points, p => groupKey(p, field)))
+    .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+}
+
+// Unknown starts hidden (click its legend entry to show it) and is listed last.
+groupStyle = (field, name) => ({
+  name,
+  legendgroup: name,
+  legendrank: name === UNKNOWN ? 2000 : 1000,
+  visible: name === UNKNOWN ? "legendonly" : true,
+})
+groupColor = (field, name) => colorMaps[field].get(name) ?? "#888888"
 ```
 
 ```{ojs}

@@ -9,8 +9,8 @@ This project acts as both a tool and analysis for deriving insights from AI benc
 
 I have found that basic machine learning classifier models are able to determine with high accuracy where a model is from solely based on their benchmark data. Specifically, basic classifier models can predict whether a model is from the US or from China with 80% to 90% accuracy. This is an immediate flag that either benchmarks are truly not as objective as we praise them to be or that there are significant cultural nuances in models that we have yet to fully explore.
 
-### Embedding Space of AI models
-Embeddings are simply vectors to represent things or concepts with the key property being that things that are similar in semantic meaning end up close to each other in this vector space. Think coordinates for a location but on a really complex map. Now the embedding space is built from the benchmark data and is used to look at the similarities between LLMs. The way the construction works is allocating a dimension of the vector space to a specific benchmark, like longitude is for the MATH Lvl 5 benchmark, latitude for IFEval, etc. Then a model's individual coordinates in this space are simply the scaled scores it gets on each of the chosen benchmarks (see [About the Data](about-data.qmd) for data details). 
+### Benchmark Score Space of AI models
+Embeddings are simply vectors to represent things or concepts with the key property being that things that are similar in semantic meaning end up close to each other in this vector space. Think coordinates for a location but on a really complex map. Part of this project is to create a similar space for specifically AI models using some unified data. Now the embedding space is built from the benchmark data and is used to look at the similarities between LLMs. The way the construction works is allocating a dimension of the vector space to a specific benchmark, like longitude is for the MATH Lvl 5 benchmark, latitude for IFEval, etc. Then a model's individual coordinates in this space are simply the scaled scores it gets on each of the chosen benchmarks (see [About the Data](about-data.qmd) for data details). 
 
 ### Radar Plots
 
@@ -80,14 +80,14 @@ viewof radar_model = Inputs.text({
 }
 ```
 
-This project is all about how looking at a model's radar plot like this alone is enough for simple machine learning models to predict with over 80% accuracy where a model is from. No other clues or information, just this simple little skill plot. Thus we can begin to question underlying assumptions on the neutrality of benchmarks or perhaps discuss the innate differences of models with different cultural origins.
+This project is all about how looking at a model's radar plot like this alone is enough for simple machine learning models to predict with over 80% accuracy where a model is from (default SVM configuration on HuggingFace, see [Classifier Page](classifier.qmd). No other clues or information, just this simple little skill plot. Thus we can begin to question underlying assumptions on the neutrality of benchmarks or perhaps discuss the innate differences of models with different cultural origins.
 
 ## FAQs
 
 ### How can I use the Tool?
 Embedding visualizations can be found [here](visualizations.qmd) or in the visualizations tab. There are a wide variety of interactive plots and graphs for users to derive insights.
 
-There are also interactive pages for [custom-axes](custom-axes.qmd) allowing you to see the correlation between different benchmarks. There is also a [classifier](classifier.qmd) page where you can test different configurations of classifier models on predicting where a model is from.
+There are also interactive pages for [Custom-Axes](custom-axes.qmd) allowing you to see the correlation between different benchmarks. There is also a [Classifier](classifier.qmd) page where you can test different configurations of classifier models on predicting where a model is from.
 
 ### Where is the Data From?
 Check out the [About the Data](about-data.qmd) tab to learn more about the data, the benchmarks and some of the data processing techniques.
